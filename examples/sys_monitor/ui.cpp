@@ -111,10 +111,11 @@ static lv_color_t health_color(uint8_t health) {
 }
 
 // Pile : logique inversée de pct_color (un % élevé est bon), 4 niveaux.
-static lv_color_t battery_color(uint8_t pct) {
+// red_max : rouge jusqu'à ce % inclus (clavier 14 = rouge < 15, souris 20 = rouge ≤ 20).
+static lv_color_t battery_color(uint8_t pct, uint8_t red_max) {
     if (pct >= 60) return lv_color_hex(0x00C87A);
     if (pct >= 35) return lv_color_hex(0xFFD700);
-    if (pct >= 15) return lv_color_hex(0xFF8C00);
+    if (pct > red_max) return lv_color_hex(0xFF8C00);
     return lv_color_hex(0xFF2222);
 }
 
@@ -227,14 +228,15 @@ static void ssd2_set_visible(bool on) {
 
 // Colonne pile d'un périphérique : vide si absent (255), sinon icône + % colorés.
 static void set_battery(lv_obj_t *name, lv_obj_t *icon, lv_obj_t *pct_lbl,
-                        const char *txt, uint8_t pct, uint8_t charging) {
+                        const char *txt, uint8_t pct, uint8_t charging,
+                        uint8_t red_max) {
     if (pct > 100) {
         lv_label_set_text(name, "");
         lv_label_set_text(icon, "");
         lv_label_set_text(pct_lbl, "");
         return;
     }
-    lv_color_t c = battery_color(pct);
+    lv_color_t c = battery_color(pct, red_max);
     lv_label_set_text(name, txt);
     lv_label_set_text(icon, battery_symbol(pct, charging));
     lv_obj_set_style_text_color(icon, c, 0);
@@ -759,8 +761,8 @@ void ui_update(const SysData *d) {
     }
 
     // Piles clavier / souris
-    set_battery(lbl_kbd_name,   lbl_kbd_icon,   lbl_kbd_pct,   "KB", d->kbd_bat,   d->kbd_chg);
-    set_battery(lbl_mouse_name, lbl_mouse_icon, lbl_mouse_pct, "MS", d->mouse_bat, d->mouse_chg);
+    set_battery(lbl_kbd_name,   lbl_kbd_icon,   lbl_kbd_pct,   "KB", d->kbd_bat,   d->kbd_chg,   14);
+    set_battery(lbl_mouse_name, lbl_mouse_icon, lbl_mouse_pct, "MS", d->mouse_bat, d->mouse_chg, 20);
 
     // WiFi + VPN (header)
     int bars = (int)(d->wifi_sig * 5.0f / 100.0f + 0.5f);
@@ -876,8 +878,8 @@ void ui_show_no_signal(void) {
     lv_obj_set_style_text_font(lbl_nosignal, &lv_font_montserrat_10, 0);
     lv_label_set_text(lbl_nosignal, "En attente du PC...");
     ssd2_set_visible(false);
-    set_battery(lbl_kbd_name,   lbl_kbd_icon,   lbl_kbd_pct,   "", 255, 0);
-    set_battery(lbl_mouse_name, lbl_mouse_icon, lbl_mouse_pct, "", 255, 0);
+    set_battery(lbl_kbd_name,   lbl_kbd_icon,   lbl_kbd_pct,   "", 255, 0, 14);
+    set_battery(lbl_mouse_name, lbl_mouse_icon, lbl_mouse_pct, "", 255, 0, 20);
 
     ProcData empty = {};
     ui_update_procs(&empty);
